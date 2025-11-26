@@ -1,19 +1,22 @@
+export type IllustrationStyle = 'watercolor' | 'cartoon' | 'pixel_art' | 'photo' | 'fantasy' | 'minimalist';
+
 export interface StoryConfig {
   childName: string;
   age: number;
   interests: string;
   theme: 'adventure' | 'fantasy' | 'space' | 'animals';
+  illustrationStyle: IllustrationStyle;
 }
 
 export interface StoryPage {
   text: string;
-  imagePrompt: string; // derived from text for consistency
+  imagePrompt: string;
 }
 
 export interface Story {
   id: string;
   title: string;
-  pages: string[]; // Raw text per page
+  pages: StoryPage[];
   config: StoryConfig;
   timestamp: number;
 }
