@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Story } from '../types';
 import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight, Home, Volume2, VolumeX } from 'lucide-react';
 import { playSoundEffect } from '../utils/sound';
+import { generateImage } from '../services/gemini';
 
 interface StoryBookProps {
   story: Story;
@@ -12,20 +13,12 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
   const [currentPage, setCurrentPage] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgUrl, setImgUrl] = useState<string | null>(null);
+  const [isLoadingImg, setIsLoadingImg] = useState(true);
   
   // TTS Refs
   const synth = window.speechSynthesis;
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  // Derive an image prompt from the text
-  const getImageUrl = (text: string, index: number) => {
-    // We use Pollinations for specific story-based illustration. 
-    // It's stateless and great for demos.
-    // Adding seed ensures consistency per page refresh, but variety per story.
-    const safePrompt = encodeURIComponent(`children's book illustration, watercolor style, cute, ${text.substring(0, 80)}`);
-    return `https://image.pollinations.ai/prompt/${safePrompt}?width=800&height=600&nologo=true&seed=${story.id}_${index}`;
-  };
 
   const stopSpeaking = () => {
     if (synth.speaking || synth.pending) {
@@ -61,17 +54,22 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
 
   // Handle Page Changes
   useEffect(() => {
-    setImgLoaded(false);
     stopSpeaking();
     setIsPlaying(false);
     playSoundEffect('page');
     
-    // Auto-read logic could go here if desired, 
-    // currently we wait for user to press play or rely on manual reading.
+    const fetchImage = async () => {
+        setIsLoadingImg(true);
+        const prompt = story.pages[currentPage].imagePrompt;
+        const newImgUrl = await generateImage(prompt);
+        setImgUrl(newImgUrl);
+        setIsLoadingImg(false);
+    };
+
+    fetchImage();
     
     return () => stopSpeaking();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage]);
+  }, [currentPage, story.pages]);
 
 
   const handlePlayPause = () => {
@@ -83,7 +81,7 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
         synth.resume();
         setIsPlaying(true);
       } else {
-        speakText(story.pages[currentPage]);
+        speakText(story.pages[currentPage].text);
       }
     }
   };
@@ -123,15 +121,19 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
         
         {/* Left: Illustration */}
         <div className="w-full md:w-1/2 h-1/2 md:h-full bg-slate-100 relative overflow-hidden group">
-            <div className={`absolute inset-0 bg-purple-50 flex items-center justify-center transition-opacity duration-700 ${imgLoaded ? 'opacity-0' : 'opacity-100'}`}>
-                <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600"></div>
-            </div>
-            <img 
-                src={getImageUrl(story.pages[currentPage], currentPage)} 
-                alt="Story illustration"
-                className={`w-full h-full object-cover transition-transform duration-[20s] ease-linear transform scale-100 group-hover:scale-110 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-                onLoad={() => setImgLoaded(true)}
-            />
+            {isLoadingImg && (
+                <div className="absolute inset-0 bg-purple-50 flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600"></div>
+                </div>
+            )}
+            {imgUrl && (
+                <img
+                    src={imgUrl}
+                    alt="Story illustration"
+                    className="w-full h-full object-cover transition-opacity duration-500"
+                    style={{ opacity: isLoadingImg ? 0 : 1 }}
+                />
+            )}
             {/* Overlay gradient for text readability if layout shifts on mobile */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent md:hidden pointer-events-none" />
         </div>
@@ -139,7 +141,7 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
         {/* Right: Text */}
         <div className="w-full md:w-1/2 h-1/2 md:h-full p-8 md:p-12 flex flex-col justify-center bg-gradient-to-br from-white to-purple-50">
             <p className="text-xl md:text-2xl lg:text-3xl leading-relaxed font-medium text-slate-700 font-[Fredoka]">
-                {story.pages[currentPage]}
+                {story.pages[currentPage].text}
             </p>
         </div>
 
@@ -164,7 +166,7 @@ const StoryBook: React.FC<StoryBookProps> = ({ story, onExit }) => {
                 <button 
                     onClick={() => {
                         stopSpeaking();
-                        speakText(story.pages[currentPage]);
+                        speakText(story.pages[currentPage].text);
                     }}
                     className="p-3 rounded-xl hover:bg-purple-100 text-purple-700 transition-all"
                     title="Replay"

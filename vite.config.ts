@@ -5,6 +5,9 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
+      // Set the base path for GitHub Pages deployment.
+      // This should be the name of your repository.
+      base: '/StoryTeller/',
       server: {
         port: 3000,
         host: '0.0.0.0',

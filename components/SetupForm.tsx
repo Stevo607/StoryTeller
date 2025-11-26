@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StoryConfig } from '../types';
-import { Sparkles, Wand2, Star, Rocket, TreePine, PawPrint } from 'lucide-react';
+import { StoryConfig, IllustrationStyle } from '../types';
+import { Sparkles, Wand2, Star, Rocket, TreePine, PawPrint, Brush, Paintbrush, Grid, Camera, PencilRuler } from 'lucide-react';
 
 interface SetupFormProps {
   onSubmit: (config: StoryConfig) => void;
@@ -12,7 +12,8 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
     childName: '',
     age: 6,
     interests: '',
-    theme: 'fantasy'
+    theme: 'fantasy',
+    illustrationStyle: 'watercolor'
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -29,8 +30,17 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
     { id: 'animals', label: 'Animals', icon: <PawPrint className="w-5 h-5" /> },
   ];
 
+  const illustrationStyles = [
+      { id: 'watercolor', label: 'Watercolor', icon: <Brush className="w-5 h-5" /> },
+      { id: 'cartoon', label: 'Cartoon', icon: <Paintbrush className="w-5 h-5" /> },
+      { id: 'pixel_art', label: 'Pixel Art', icon: <Grid className="w-5 h-5" /> },
+      { id: 'photo', label: 'Photo', icon: <Camera className="w-5 h-5" /> },
+      { id: 'fantasy', label: 'Fantasy', icon: <Sparkles className="w-5 h-5" /> },
+      { id: 'minimalist', label: 'Minimalist', icon: <PencilRuler className="w-5 h-5" /> },
+  ];
+
   return (
-    <div className="w-full max-w-lg mx-auto bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-purple-100 p-8 animate-float">
+    <div className="w-full max-w-lg mx-auto bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-purple-100 p-8">
       <div className="text-center mb-8">
         <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-purple-600" />
@@ -41,8 +51,9 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-2">Child's Name</label>
+          <label htmlFor="childName" className="block text-sm font-semibold text-slate-700 mb-2">Child's Name</label>
           <input 
+            id="childName"
             type="text" 
             required
             value={config.childName} 
@@ -53,8 +64,9 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-2">Age: <span className="text-purple-600">{config.age}</span></label>
+          <label htmlFor="age" className="block text-sm font-semibold text-slate-700 mb-2">Age: <span className="text-purple-600">{config.age}</span></label>
           <input 
+            id="age"
             type="range" 
             min="3" 
             max="12" 
@@ -69,8 +81,9 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-2">Favorite Things</label>
+          <label htmlFor="interests" className="block text-sm font-semibold text-slate-700 mb-2">Favorite Things</label>
           <input 
+            id="interests"
             type="text" 
             value={config.interests} 
             onChange={(e) => setConfig({...config, interests: e.target.value})}
@@ -94,6 +107,23 @@ const SetupForm: React.FC<SetupFormProps> = ({ onSubmit, isLoading }) => {
               </button>
             ))}
           </div>
+        </div>
+
+        <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-3" id="illustration-style-label">Choose an Illustration Style</label>
+            <div className="grid grid-cols-3 gap-3" role="group" aria-labelledby="illustration-style-label">
+            {illustrationStyles.map((style) => (
+                <button
+                key={style.id}
+                type="button"
+                onClick={() => setConfig({ ...config, illustrationStyle: style.id as any })}
+                className={`flex flex-col items-center justify-center text-center gap-2 p-3 rounded-xl border-2 transition-all ${config.illustrationStyle === style.id ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-slate-100 bg-white text-slate-600 hover:border-purple-200'}`}
+                >
+                {style.icon}
+                <span className="font-medium text-sm">{style.label}</span>
+                </button>
+            ))}
+            </div>
         </div>
 
         <button 
